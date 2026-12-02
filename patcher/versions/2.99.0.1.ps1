@@ -3,7 +3,8 @@
     ------------------------------------------------
     将官方原版 PCL 2.99.0.1 (415) 修复为可正常使用
     “下载 → 原版游戏”与“整合包安装”功能的版本，
-    并加入 minecraft2shell 安全修复（替换 lwjgl-freetype 为 Mojang 修补版）。
+    并加入 minecraft2shell 安全修复（替换 lwjgl-freetype 为 Mojang 修补版），
+    显示版本号统一改为 2.99.0.2（程序集版本与 VersionCode 保持官方原值）。
 
     仅适用于官方原版 2.99.0.1 (415)（SHA256:
     0DB34E19D9EEB6D496D20FABE786EC16BBD36BA6B0CCDC8D29CB7E909C114397）。
@@ -20,6 +21,9 @@ Add-Type -Path (Join-Path $PSScriptRoot '..\lib\Mono.Cecil.dll')
 
 # Patch I（minecraft2shell 漏洞防护）：加载共享的 lwjgl-freetype 修补逻辑
 . (Join-Path $PSScriptRoot '..\lib\freetype_fix.ps1')
+
+# Patch J（显示版本号）：加载共享的版本号替换逻辑
+. (Join-Path $PSScriptRoot '..\lib\version_name.ps1')
 
 $OriginalHash = '0DB34E19D9EEB6D496D20FABE786EC16BBD36BA6B0CCDC8D29CB7E909C114397'
 if (-not $InputExe) { $InputExe = Read-Host '请输入官方原版 PCL 2.99.0.1 的 exe 路径' }
@@ -417,6 +421,9 @@ Write-Output 'Patch H done (empty-state download button visible)'
 # Patch I：把 lwjgl-freetype 3.4.1 / 3.4.3 换成 Mojang 修补版（FreeType 2.15.0），
 # 防止 minecraft2shell 通过服务器资源包字体在客户端执行任意代码
 Add-PclMc2ShellFix -Module $mod
+
+# Patch J：统一显示版本号为 2.99.0.2（仅界面/日志显示，程序集版本与 VersionCode 不变）
+Add-PclVersionNameFix -Module $mod -OldVersion '2.99.0.1' -NewVersion '2.99.0.2'
 
 $asm.Write($OutputExe)
 if (Test-Path -LiteralPath $resDir) { Remove-Item -LiteralPath $resDir -Recurse -Force -ErrorAction SilentlyContinue }

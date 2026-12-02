@@ -6,7 +6,8 @@
       - 2.99.0.1 (415)
 
     修复内容：恢复下载/整合包安装功能 + minecraft2shell 安全修复
-    （把 lwjgl-freetype 3.4.1 / 3.4.3 替换为 Mojang 修补版）。
+    （把 lwjgl-freetype 3.4.1 / 3.4.3 替换为 Mojang 修补版），
+    并把显示版本号统一为 2.99.0.2（程序集版本与 VersionCode 保持官方原值）。
 
     用法：
         powershell -NoProfile -ExecutionPolicy Bypass -File apply_patch.ps1 -InputExe "官方 PCL.exe" -OutputExe "修复后.exe"
