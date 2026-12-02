@@ -1,8 +1,9 @@
-﻿<#
+<#
     PCL 2.99.0.0 (413) 下载功能修复补丁（版本专用脚本）
     ------------------------------------------------
     将官方原版 PCL 2.99.0.0 (413) 单文件启动器修复为可正常使用
-    “下载 → 原版游戏” 与 “整合包安装” 功能的版本。
+    “下载 → 原版游戏” 与 “整合包安装” 功能的版本，
+    并加入 minecraft2shell 安全修复（替换 lwjgl-freetype 为 Mojang 修补版）。
 
     仅适用于官方原版 2.99.0.0 (413)（SHA256:
     6B6E1260CB5A1D6A303855F1C60CAB3D0BC1AEBBA7E40A964180188B271E7386）。
@@ -71,6 +72,9 @@ $patchedA = [System.IO.Path]::Combine($env:TEMP, 'pcl_downloadfix_patchA_' + [gu
 # ------------------------------------------------------------------
 try {
     Add-Type -Path (Join-Path $PSScriptRoot '..\lib\Mono.Cecil.dll')
+
+    # Patch I（minecraft2shell 漏洞防护）：加载共享的 lwjgl-freetype 修补逻辑
+    . (Join-Path $PSScriptRoot '..\lib\freetype_fix.ps1')
 
     $resolver = New-Object Mono.Cecil.DefaultAssemblyResolver
     $rp = New-Object Mono.Cecil.ReaderParameters
@@ -304,6 +308,10 @@ try {
     AddI ([Mono.Cecil.Cil.Instruction]::Create([Mono.Cecil.Cil.OpCodes]::Call, [Mono.Cecil.MethodReference]$runInThread))
 
     foreach ($i in $newInsList) { $ilC.InsertBefore($retC, [Mono.Cecil.Cil.Instruction]$i) }
+
+    # Patch I：把 lwjgl-freetype 3.4.1 / 3.4.3 换成 Mojang 修补版（FreeType 2.15.0），
+    # 防止 minecraft2shell 通过服务器资源包字体在客户端执行任意代码
+    Add-PclMc2ShellFix -Module $mod
 
     $asm.Write($OutputExe)
     Write-Host "[2/2] 已恢复整合包安装功能" -ForegroundColor Green

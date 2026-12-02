@@ -1,8 +1,9 @@
-﻿<#
+<#
     PCL 2.99.0.1 (415) 下载功能修复补丁（版本专用脚本）
     ------------------------------------------------
     将官方原版 PCL 2.99.0.1 (415) 修复为可正常使用
-    “下载 → 原版游戏”与“整合包安装”功能的版本。
+    “下载 → 原版游戏”与“整合包安装”功能的版本，
+    并加入 minecraft2shell 安全修复（替换 lwjgl-freetype 为 Mojang 修补版）。
 
     仅适用于官方原版 2.99.0.1 (415)（SHA256:
     0DB34E19D9EEB6D496D20FABE786EC16BBD36BA6B0CCDC8D29CB7E909C114397）。
@@ -16,6 +17,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -Path (Join-Path $PSScriptRoot '..\lib\Mono.Cecil.dll')
+
+# Patch I（minecraft2shell 漏洞防护）：加载共享的 lwjgl-freetype 修补逻辑
+. (Join-Path $PSScriptRoot '..\lib\freetype_fix.ps1')
 
 $OriginalHash = '0DB34E19D9EEB6D496D20FABE786EC16BBD36BA6B0CCDC8D29CB7E909C114397'
 if (-not $InputExe) { $InputExe = Read-Host '请输入官方原版 PCL 2.99.0.1 的 exe 路径' }
@@ -409,6 +413,10 @@ $ldc2 = $occ[1].Next
 if ($ldc2.OpCode.Code -ne [Mono.Cecil.Cil.Code]::Ldc_I4_2) { throw 'PatchH: layout unexpected' }
 $ilH.Replace($ldc2, (New-Ins ([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0)))
 Write-Output 'Patch H done (empty-state download button visible)'
+
+# Patch I：把 lwjgl-freetype 3.4.1 / 3.4.3 换成 Mojang 修补版（FreeType 2.15.0），
+# 防止 minecraft2shell 通过服务器资源包字体在客户端执行任意代码
+Add-PclMc2ShellFix -Module $mod
 
 $asm.Write($OutputExe)
 if (Test-Path -LiteralPath $resDir) { Remove-Item -LiteralPath $resDir -Recurse -Force -ErrorAction SilentlyContinue }

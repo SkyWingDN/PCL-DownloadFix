@@ -1,4 +1,4 @@
-# Plain Craft Launcher (PCL) 下载功能修复版（第三方修改，非官方）
+# Plain Craft Launcher (PCL) 下载功能修复 + minecraft2shell 安全修复版（第三方修改，非官方）
 
 > 目前支持官方 **2.99.0.0 (413)** 与 **2.99.0.1 (415)** 两个版本。
 >
@@ -25,8 +25,29 @@
 |---|---|
 | 2.99.0.0 (413) | 下载页「原版游戏」版本列表；整合包安装分发（CurseForge / HMCL / MMC / MCBBS / Modrinth / 压缩包）与「安装已有整合包」 |
 | 2.99.0.1 (415) | 上述全部；另外恢复：下载页「原版游戏」入口、启动页「下载游戏」按钮、版本选择页空列表「下载游戏」按钮、页面内「安装已有整合包」按钮 |
+| 两个版本 | 安全修复（补丁 I）：把 `lwjgl-freetype` 3.4.1 / 3.4.3 替换为 Mojang 修补版（FreeType 2.15.0），防御 minecraft2shell 高危漏洞 |
 
-修复后版本号、图标、界面、正版购买劝导逻辑、主色调均保持官方原样。
+修复后版本号、图标、界面、正版购买劝导逻辑、主色调均保持官方原样；安全修复只改变启动时传给游戏的库清单，不修改游戏本体。
+
+## 安全修复：minecraft2shell 高危漏洞
+
+2026-11 公开的 [minecraft2shell](https://github.com/bikini/minecraft2shell) 漏洞：Minecraft Java 版客户端通过 `lwjgl-freetype` 内置的 FreeType 2.14.3 处理字体，
+恶意服务器在资源包中投放特制 TrueType 字体即可触发字形 hinting 的越界写，最终在玩家电脑上执行任意代码（普通服务器即可投递，无需玩家额外确认）。
+
+- 受影响：使用 `org.lwjgl:lwjgl-freetype` **3.4.1 / 3.4.3** 的 26.1 / 26.2 / 26.3；
+- Mojang 修复：用 FreeType 2.15.0 重新构建并发布到 `libraries.minecraft.net`（版本号带 `-mojang-2.15.0` 后缀）；
+- 问题：本地已安装的旧版本 JSON 不会自动更新，启动器需要主动替换库清单。
+
+本项目与 [HMCL 3.17.3](https://github.com/HMCL-dev/HMCL)（`natives.json` 替换）及官方启动器的做法一致：补丁 I 在 `PCL.ModMinecraft.McLibListGetWithJson`
+返回库清单前，把 `org.lwjgl:lwjgl-freetype:3.4.1` / `:3.4.3` 及 `natives-windows` / `-x86` / `-arm64` 变体替换为修补版工件名、下载地址、SHA1 与大小。
+PCL 启动时的「补全文件」会自动下载并校验修补库（每个文件约 0.5~1.2 MB）。
+
+说明：
+
+- 只改启动时传给游戏的库清单，不修改游戏本体和已有文件；旧 26.x 实例首次启动会自动下载修补库。
+- 已含 `-mojang-` 修补名的版本 JSON 不会被重复替换（幂等）。
+- 与 HMCL 3.17.3 相同，1.20.5 ~ 1.21.11 使用的 `lwjgl-freetype` 3.3.3 不在替换范围内。
+- 第三方启动器修复公告：<https://www.bilibili.com/opus/1275388180659437592>；详细补丁原理见 [docs/修复原理.md](docs/修复原理.md)。
 
 ## 下载与使用
 
@@ -49,8 +70,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\patcher\apply_patch.ps1 -I
 |---|---|
 | 官方 2.99.0.0 (413) | `6B6E1260CB5A1D6A303855F1C60CAB3D0BC1AEBBA7E40A964180188B271E7386` |
 | 官方 2.99.0.1 (415) | `0DB34E19D9EEB6D496D20FABE786EC16BBD36BA6B0CCDC8D29CB7E909C114397` |
-| 修复版 exe（2.99.0.0） | `BF4D2889E9D54A415432E1B32EB891A73A3F3024308B6D7D21C896D14B8D3FD8` |
-| 修复版 exe（2.99.0.1） | `2C02F3CD108198667C4E51B72BA961F56B45022F9F6D1BA6A41F4309392AFC91` |
+| 修复版 exe（2.99.0.0） | `9119A84502B8C8CED9FA6E9662A8374522CAD502C25A220CFFBE21157D4A8BE1` |
+| 修复版 exe（2.99.0.1） | `A6A714103117F968631828EF9663E40C04C8D3634457F7CDB3FAC8FB7A8D33DC` |
 | Release 压缩包 | 见 [SHA256SUMS.txt](SHA256SUMS.txt) |
 
 ## 许可与声明
